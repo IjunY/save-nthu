@@ -1,0 +1,8 @@
+docs/
+template/
+/build/
+/game
+*.exe
+*.dSYM/
+save.txt
+.DS_Store
