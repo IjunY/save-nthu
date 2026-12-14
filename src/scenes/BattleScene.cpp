@@ -21,9 +21,11 @@ namespace BattleSetting {
 	constexpr double ko_time = 1.5;
 }
 
-BattleScene::BattleScene() : resume{640, 360, 280, 52, "Resume"}, menu{640, 430, 280, 52, "Main Menu"} {
+BattleScene::BattleScene() : resume{640, 360, 280, 52, "繼續"}, menu{640, 430, 280, 52, "回主選單"} {
 	DataCenter *DC = DataCenter::get_instance();
 	DC->start_battle(DC->zone);
+	if(DC->retry) state = STATE::PLAYING;
+	DC->retry = false;
 }
 
 SceneType
@@ -32,7 +34,12 @@ BattleScene::update() {
 	bool toggle_pause = DC->key_pressed(ALLEGRO_KEY_ESCAPE) || DC->key_pressed(ALLEGRO_KEY_P);
 	state_time += DC->dt();
 	switch(state) {
-		case STATE::PLAYING: {
+		case STATE::INTRO: {
+			// Only the lamps move, so the ghost fires keep flickering behind the story.
+			for(auto &lamp : DC->level->lamps) lamp->update();
+			if(intro.update()) state = STATE::PLAYING;
+			break;
+		} case STATE::PLAYING: {
 			if(toggle_pause) {
 				state = STATE::PAUSED;
 				break;
@@ -115,10 +122,11 @@ BattleScene::draw() {
 	ui.draw();
 	if(DC->zone == 1 && state == STATE::PLAYING) tutorial.draw();
 
-	if(state == STATE::PAUSED) {
+	if(state == STATE::INTRO) intro.draw();
+	else if(state == STATE::PAUSED) {
 		al_draw_filled_rectangle(0, 0, DC->window_width, DC->window_height, al_premul_rgba(0, 0, 0, 150));
 		al_draw_text(FontCenter::get_instance()->cubic[FontSize::LARGE], al_map_rgb(255, 255, 255),
-			640, 260, ALLEGRO_ALIGN_CENTRE, "PAUSED");
+			640, 260, ALLEGRO_ALIGN_CENTRE, "暫停");
 		resume.draw();
 		menu.draw();
 	} else if(state == STATE::KO) {

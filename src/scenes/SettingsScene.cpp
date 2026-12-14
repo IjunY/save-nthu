@@ -7,15 +7,15 @@
 namespace SettingsSetting {
 	constexpr double volume_step = 0.1;
 	constexpr const char *controls[][2] = {
-		{"WASD", "move"}, {"Mouse", "aim / left click to fire"}, {"Q", "switch weapon"}, {"E", "hold to repair a breaker"},
-		{"Shift", "dash"}, {"F", "throw a lights-out grenade"}, {"Esc", "pause"}
+		{"WASD", "移動"}, {"滑鼠", "瞄準／左鍵射擊"}, {"Q", "切換武器"}, {"E", "按住修復配電箱"},
+		{"Shift", "衝刺"}, {"F", "投擲熄燈彈"}, {"Esc", "暫停"}
 	};
 }
 
 SettingsScene::SettingsScene() :
 	music_down{600, 170, 48, 48, "-"}, music_up{800, 170, 48, 48, "+"},
 	sfx_down{600, 240, 48, 48, "-"}, sfx_up{800, 240, 48, 48, "+"},
-	fullscreen{700, 310, 248, 48, ""}, back{120, 60, 160, 48, "Back"} {}
+	fullscreen{700, 310, 248, 48, ""}, back{120, 60, 160, 48, "返回"} {}
 
 SceneType
 SettingsScene::update() {
@@ -40,13 +40,13 @@ SettingsScene::draw() {
 	ALLEGRO_COLOR white = al_map_rgb(255, 255, 255);
 	ALLEGRO_FONT *font = FC->cubic[FontSize::MEDIUM];
 	al_clear_to_color(al_map_rgb(24, 20, 37));
-	al_draw_text(FC->cubic[FontSize::LARGE], white, 640, 40, ALLEGRO_ALIGN_CENTRE, "Settings");
-	al_draw_text(font, white, 360, 157, ALLEGRO_ALIGN_LEFT, "Music");
-	al_draw_text(font, white, 360, 227, ALLEGRO_ALIGN_LEFT, "Sound effects");
-	al_draw_text(font, white, 360, 297, ALLEGRO_ALIGN_LEFT, "Fullscreen");
+	al_draw_text(FC->cubic[FontSize::LARGE], white, 640, 40, ALLEGRO_ALIGN_CENTRE, "設定");
+	al_draw_text(font, white, 360, 157, ALLEGRO_ALIGN_LEFT, "音樂");
+	al_draw_text(font, white, 360, 227, ALLEGRO_ALIGN_LEFT, "音效");
+	al_draw_text(font, white, 360, 297, ALLEGRO_ALIGN_LEFT, "全螢幕");
 	al_draw_textf(font, white, 700, 157, ALLEGRO_ALIGN_CENTRE, "%d%%", static_cast<int>(std::lround(DC->music_volume * 100)));
 	al_draw_textf(font, white, 700, 227, ALLEGRO_ALIGN_CENTRE, "%d%%", static_cast<int>(std::lround(DC->sfx_volume * 100)));
-	fullscreen.label = DC->fullscreen ? "On" : "Off";
+	fullscreen.label = DC->fullscreen ? "開" : "關";
 	for(const Button *button : {&music_down, &music_up, &sfx_down, &sfx_up, &fullscreen, &back}) button->draw();
 	double y = 400;
 	for(auto &[key, action] : SettingsSetting::controls) {

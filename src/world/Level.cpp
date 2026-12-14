@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <limits>
 #include <allegro5/allegro.h>
@@ -29,17 +30,42 @@ namespace LevelSetting {
 	constexpr double collapse_period = 4;
 	constexpr double collapse_warn = 1;
 	constexpr int collapse_dmg = 2;
+	constexpr float default_ambient = 0.25;
+	constexpr int path_lookahead = 6;
 }
 
 static_assert(LevelSetting::tile_img_size * PixelCanvas::SCALE == Level::TILE, "tile images must fill a tile exactly.");
 
-// The order of the images in a tileset.
-enum TileImage {
-	FLOOR, FLOOR_DETAIL, WALL, WALL_FRONT, COVER, COVER_FRONT, WATER, OIL, DOOR_OPEN, DOOR_LOCKED
-};
+// Where the images are in a tileset, as {column, row} of 16x16 cells.
+namespace TileImage {
+	struct Cell { int x, y; };
+	constexpr Cell FLOOR{0, 0};      // '.': plain, then 3 details
+	constexpr Cell FLOOR_2{4, 0};    // ',': plain, then 3 details
+	constexpr Cell WALL{0, 1};
+	constexpr Cell WALL_FRONT{1, 1}; // plain, then 3 variants
+	constexpr Cell EXIT_SIGN{5, 1};
+	constexpr Cell DOOR_OPEN{6, 1};
+	constexpr Cell DOOR_LOCKED{7, 1};
+	constexpr Cell COVER{0, 2};      // top and front of C, then T, then H
+	constexpr Cell WATER{6, 2};
+	constexpr Cell SHORE{7, 2};      // water below land
+	constexpr Cell DECOR{0, 3};      // a-h
+	constexpr Cell OIL{0, 4};
+	constexpr Cell SHADOW{1, 4};     // drawn over whatever is below a wall or cover
+}
 
 static Point tile_center(int x, int y) {
 	return Point{(x + 0.5) * Level::TILE, (y + 0.5) * Level::TILE};
+}
+
+static bool is_floor(char c) { return c == '.' || c == ','; }
+static bool is_cover(char c) { return c == 'C' || c == 'T' || c == 'H'; }
+
+// Fixed per tile, so details are scattered around but stay put.
+static unsigned tile_hash(int x, int y) {
+	unsigned h = x * 374761393u + y * 668265263u;
+	h = (h ^ (h >> 13)) * 1274126177u;
+	return h ^ (h >> 16);
 }
 
 Rectangle
@@ -64,6 +90,20 @@ namespace {
 		string name;
 		vector<string> rows;
 	};
+
+	// The floor under an object or decoration is the one that most of its neighbours have.
+	char floor_around(const RoomText &room, int x, int y) {
+		int second = 0, first = 0;
+		for(int dy = -1; dy <= 1; ++dy) {
+			for(int dx = -1; dx <= 1; ++dx) {
+				int nx = x + dx, ny = y + dy;
+				if(ny < 0 || ny >= static_cast<int>(room.rows.size()) || nx < 0 || nx >= static_cast<int>(room.rows[ny].size())) continue;
+				second += room.rows[ny][nx] == ',';
+				first += room.rows[ny][nx] == '.';
+			}
+		}
+		return second > first ? ',' : '.';
+	}
 
 	// Returns {first row, number of rows} of the doors in a column.
 	pair<int, int> find_doors(const RoomText &room, size_t col) {
@@ -104,15 +144,22 @@ Level::load(int zone) {
 
 	objective = Objective::REPAIR;
 	hazard = Hazard::NONE;
+	ambient.fill(LevelSetting::default_ambient);
 	hold_timer = LevelSetting::hold_time;
 
 	vector<RoomText> texts;
 	string line;
 	while(getline(file, line)) {
 		while(!line.empty() && isspace(static_cast<unsigned char>(line.back()))) line.pop_back();
-		if(line.empty()) continue;
+		if(line.empty() || line.rfind("//", 0) == 0) continue;
 		if(line.rfind("objective ", 0) == 0) objective = parse_objective(line.substr(10));
+		else if(line.rfind("ambient ", 0) == 0) {
+			int r, g, b;
+			GAME_ASSERT(sscanf(line.c_str() + 8, "%d %d %d", &r, &g, &b) == 3, "%s: ambient needs 3 numbers.", path);
+			ambient = {r / 255.f, g / 255.f, b / 255.f};
+		}
 		else if(line.rfind("hazard ", 0) == 0) hazard = parse_hazard(line.substr(7));
+		else if(line.rfind("story ", 0) == 0) story.push_back(line.substr(6));
 		else if(line.rfind("room ", 0) == 0) texts.push_back({line.substr(5), {}});
 		else {
 			GAME_ASSERT(!texts.empty(), "%s: tiles must come after a room line.", path);
@@ -146,7 +193,10 @@ Level::load(int zone) {
 		top = min(top, y);
 		bottom = max(bottom, y + room.h);
 	}
-	grid.assign(bottom - top, string(rooms.back().x + rooms.back().w, ' '));
+	grid.assign(bottom - top, string(rooms.back().x + rooms.back().w, '.'));
+	decor.assign(grid.size(), string(grid[0].size(), ' '));
+	under = grid;
+	for(string &row : grid) fill(row.begin(), row.end(), ' ');
 
 	bool has_start = false;
 	for(size_t i = 0; i < rooms.size(); ++i) {
@@ -157,8 +207,14 @@ Level::load(int zone) {
 				char c = texts[i].rows[ty][tx];
 				Point p = tile_center(room.x + tx, room.y + ty);
 				char &tile = grid[room.y + ty][room.x + tx];
-				tile = '.';
-				if(strchr("#.C~oD", c)) tile = c;
+				tile = under[room.y + ty][room.x + tx] = floor_around(texts[i], tx, ty);
+				if(strchr("#.,CTH~oD", c)) tile = c;
+				else if(c >= 'a' && c <= 'h') decor[room.y + ty][room.x + tx] = c;
+				else if(c == 'E') {
+					tile = '#';
+					decor[room.y + ty][room.x + tx] = c;
+					exit_signs.push_back(p.moved(PI / 2, 0.3 * TILE));
+				}
 				else if(c == 'L') lamps.push_back(make_unique<Lamp>(p, LevelSetting::lamp_radius, false));
 				else if(c == 'F') lamps.push_back(make_unique<Lamp>(p, LevelSetting::screen_radius, true));
 				else if(c == 'B') breakers.push_back(make_unique<Breaker>(p));
@@ -266,11 +322,20 @@ Level::is_complete() const {
 
 string
 Level::objective_text() const {
-	if(objective == Objective::BOSS) return "Defeat the boss";
+	if(objective == Objective::BOSS) return "擊敗 Boss";
 	if(objective == Objective::HOLD && all_repaired())
-		return "Survive " + to_string(static_cast<int>(ceil(max(0.0, hold_timer)))) + "s";
+		return "撐過 " + to_string(static_cast<int>(ceil(max(0.0, hold_timer)))) + " 秒";
 	int done = count_if(breakers.begin(), breakers.end(), [](auto &b) { return b->is_repaired(); });
-	return "Repair breakers " + to_string(done) + "/" + to_string(breakers.size());
+	return "修復配電箱 " + to_string(done) + "/" + to_string(breakers.size());
+}
+
+string
+Level::goal_text() const {
+	if(objective == Objective::BOSS) return "擊敗 Boss";
+	string goal = "修復 " + to_string(breakers.size()) + " 個配電箱";
+	if(objective == Objective::HOLD)
+		goal += "，再撐過 " + to_string(static_cast<int>(LevelSetting::hold_time)) + " 秒";
+	return goal;
 }
 
 /* ---------------------------------- terrain ---------------------------------- */
@@ -290,13 +355,13 @@ Level::is_locked() const {
 bool
 Level::blocks_light(int x, int y) const {
 	char c = tile_at(x, y);
-	return c == ' ' || c == '#' || c == 'C' || (c == 'D' && is_locked());
+	return c == ' ' || c == '#' || is_cover(c) || (c == 'D' && is_locked());
 }
 
 bool
 Level::blocks_move(int x, int y, bool flying) const {
 	char c = tile_at(x, y);
-	if(flying && (c == 'C' || c == '~')) return false;
+	if(flying && (is_cover(c) || c == '~')) return false;
 	return c == '~' || blocks_light(x, y);
 }
 
@@ -361,14 +426,84 @@ Level::cast_ray(const Point &from, double angle, double max_dist, double wall_de
 	}
 }
 
+bool
+Level::clear_line(const Point &from, const Point &to, double radius, bool flying) const {
+	double dist = Point::dist(from, to), angle = Point::angle(from, to);
+	int steps = max(1.0, ceil(dist / (TILE / 4)));
+	// The middle and both sides of the body.
+	for(double side : {0.0, -radius, radius}) {
+		Point start = from.moved(angle + PI / 2, side);
+		for(int i = 0; i <= steps; ++i) {
+			Point p = start.moved(angle, dist * i / steps);
+			if(blocks_move(floor(p.x / TILE), floor(p.y / TILE), flying)) return false;
+		}
+	}
+	return true;
+}
+
+const Room *
+Level::room_at(int x, int y) const {
+	for(const Room &r : rooms)
+		if(r.x <= x && x < r.x + r.w && r.y <= y && y < r.y + r.h) return &r;
+	return nullptr;
+}
+
+Point
+Level::next_waypoint(const Point &from, const Point &to, double radius, bool flying) const {
+	if(clear_line(from, to, radius, flying)) return to;
+	int fx = floor(from.x / TILE), fy = floor(from.y / TILE);
+	const Room *r = room_at(fx, fy);
+	if(!r) return to;
+	int tx = clamp(static_cast<int>(floor(to.x / TILE)), r->x, r->x + r->w - 1);
+	int ty = clamp(static_cast<int>(floor(to.y / TILE)), r->y, r->y + r->h - 1);
+	auto id = [r](int x, int y) { return (y - r->y) * r->w + (x - r->x); };
+	auto inside = [r](int x, int y) { return r->x <= x && x < r->x + r->w && r->y <= y && y < r->y + r->h; };
+	// Diagonal steps may not cut the corner of a wall.
+	auto can_step = [&](int x, int y, int dx, int dy) {
+		if(!inside(x + dx, y + dy) || blocks_move(x + dx, y + dy, flying)) return false;
+		return !(dx && dy) || (!blocks_move(x + dx, y, flying) && !blocks_move(x, y + dy, flying));
+	};
+	constexpr int dirs[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+	// Distances to the target, searched outward from it.
+	vector<int> dist(r->w * r->h, -1);
+	deque<pair<int, int>> queue{{tx, ty}};
+	dist[id(tx, ty)] = 0;
+	while(!queue.empty() && dist[id(fx, fy)] == -1) {
+		auto [x, y] = queue.front();
+		queue.pop_front();
+		for(auto [dx, dy] : dirs) {
+			if(!can_step(x, y, dx, dy) || dist[id(x + dx, y + dy)] != -1) continue;
+			dist[id(x + dx, y + dy)] = dist[id(x, y)] + 1;
+			queue.push_back({x + dx, y + dy});
+		}
+	}
+	if(dist[id(fx, fy)] == -1) return to;
+
+	// Follow the path and aim at the farthest tile on it that can be reached in a straight line.
+	Point aim = to;
+	int x = fx, y = fy;
+	for(int i = 0; i < LevelSetting::path_lookahead && dist[id(x, y)] > 0; ++i) {
+		for(auto [dx, dy] : dirs) {
+			if(!can_step(x, y, dx, dy) || dist[id(x + dx, y + dy)] != dist[id(x, y)] - 1) continue;
+			x += dx, y += dy;
+			break;
+		}
+		Point p = dist[id(x, y)] == 0 ? to : tile_center(x, y);
+		if(i > 0 && !clear_line(from, p, radius, flying)) break;
+		aim = p;
+	}
+	return aim;
+}
+
 vector<Point>
 Level::shore_tiles() const {
 	vector<Point> res;
 	const Room &r = room();
 	for(int y = r.y; y < r.y + r.h; ++y)
 		for(int x = r.x; x < r.x + r.w; ++x)
-			if(tile_at(x, y) == '~' && (tile_at(x - 1, y) == '.' || tile_at(x + 1, y) == '.'
-				|| tile_at(x, y - 1) == '.' || tile_at(x, y + 1) == '.'))
+			if(tile_at(x, y) == '~' && (is_floor(tile_at(x - 1, y)) || is_floor(tile_at(x + 1, y))
+				|| is_floor(tile_at(x, y - 1)) || is_floor(tile_at(x, y + 1))))
 				res.push_back(tile_center(x, y));
 	return res;
 }
@@ -380,7 +515,7 @@ Level::random_floor(double min_dist) const {
 	vector<Point> all, far;
 	for(int y = r.y; y < r.y + r.h; ++y) {
 		for(int x = r.x; x < r.x + r.w; ++x) {
-			if(tile_at(x, y) != '.') continue;
+			if(!is_floor(tile_at(x, y))) continue;
 			Point p = tile_center(x, y);
 			all.push_back(p);
 			if(Point::dist(p, player) >= min_dist) far.push_back(p);
@@ -395,26 +530,39 @@ Level::random_floor(double min_dist) const {
 
 void
 Level::draw() const {
+	using namespace TileImage;
 	DataCenter *DC = DataCenter::get_instance();
 	int left = floor(DC->camera.x / TILE), right = floor((DC->camera.x + DC->window_width) / TILE);
 	int top = floor(DC->camera.y / TILE), bottom = floor((DC->camera.y + DC->window_height) / TILE);
 	bool locked = is_locked();
 	ALLEGRO_BITMAP *image = ImageCenter::get_instance()->get(tileset);
 	constexpr int size = LevelSetting::tile_img_size;
+	auto draw_cell = [&](Cell cell, int x, int y) {
+		al_draw_scaled_bitmap(image, cell.x * size, cell.y * size, size, size, x * TILE, y * TILE, TILE, TILE, 0);
+	};
 	al_hold_bitmap_drawing(true);
 	for(int y = top; y <= bottom; ++y) {
 		for(int x = left; x <= right; ++x) {
-			char c = tile_at(x, y);
+			char c = tile_at(x, y), below = tile_at(x, y + 1), above = tile_at(x, y - 1);
 			if(c == ' ') continue;
+			unsigned hash = tile_hash(x, y);
+			// Floors have a few details; walls show a variant on 3 in 10 tiles.
+			int detail = hash % 16 < 3 ? hash % 16 + 1 : 0;
+			int variant = hash % 10 < 3 ? hash % 10 + 1 : 0;
+			char floor = is_floor(c) ? c : under[y][x];
+			Cell cell = floor == ',' ? Cell{FLOOR_2.x + detail, FLOOR_2.y} : Cell{FLOOR.x + detail, FLOOR.y};
+			// Covers can have see-through parts.
+			if(is_cover(c)) draw_cell(cell, x, y);
 			// Walls and covers show their front face when nothing of the same kind is below them.
-			bool front = tile_at(x, y + 1) != c;
-			TileImage tile = (x * 7 + y * 13) % 11 == 0 ? FLOOR_DETAIL : FLOOR;
-			if(c == '#') tile = front ? WALL_FRONT : WALL;
-			else if(c == 'C') tile = front ? COVER_FRONT : COVER;
-			else if(c == '~') tile = WATER;
-			else if(c == 'o') tile = OIL;
-			else if(c == 'D') tile = locked ? DOOR_LOCKED : DOOR_OPEN;
-			al_draw_scaled_bitmap(image, tile * size, 0, size, size, x * TILE, y * TILE, TILE, TILE, 0);
+			if(c == '#' && below == '#') cell = WALL;
+			else if(c == '#') cell = decor[y][x] == 'E' ? EXIT_SIGN : Cell{WALL_FRONT.x + variant, WALL_FRONT.y};
+			else if(is_cover(c)) cell = Cell{COVER.x + 2 * static_cast<int>(strchr("CTH", c) - "CTH") + (below != c), COVER.y};
+			else if(c == '~') cell = above == '~' || above == ' ' ? WATER : SHORE;
+			else if(c == 'o') cell = OIL;
+			else if(c == 'D') cell = locked ? DOOR_LOCKED : DOOR_OPEN;
+			draw_cell(cell, x, y);
+			if(decor[y][x] >= 'a' && decor[y][x] <= 'h') draw_cell(Cell{DECOR.x + decor[y][x] - 'a', DECOR.y}, x, y);
+			if(c != '#' && !is_cover(c) && (above == '#' || is_cover(above))) draw_cell(SHADOW, x, y);
 		}
 	}
 	al_hold_bitmap_drawing(false);

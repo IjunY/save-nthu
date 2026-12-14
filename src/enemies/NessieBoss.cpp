@@ -30,7 +30,7 @@ namespace NessieSetting {
 }
 
 NessieBoss::NessieBoss(const Point &p) :
-	Boss{p, {"nessie", true, 300, 0, 30}, "Nessie"},
+	Boss{p, {"nessie", true, 300, 0, 30}, "尼斯湖水怪"},
 	tentacle_HP{NessieSetting::tentacle_HP},
 	stay_timer{NessieSetting::stay_time}, slam_timer{NessieSetting::slam_period}
 {

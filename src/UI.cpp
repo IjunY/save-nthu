@@ -43,7 +43,7 @@ UI::draw_stealth() const {
 	bool hidden = DataCenter::get_instance()->player->is_hidden();
 	Sprite::draw_cell("./assets/image/ui/eye.png", hidden ? 0 : 1, Point{48, 99}, PixelCanvas::SCALE);
 	FontCenter::get_instance()->draw_outlined(FontSize::MEDIUM,
-		hidden ? al_map_rgb(192, 203, 220) : al_map_rgb(254, 231, 97), 84, 87, ALLEGRO_ALIGN_LEFT, hidden ? "Hidden" : "Exposed");
+		hidden ? al_map_rgb(192, 203, 220) : al_map_rgb(254, 231, 97), 84, 87, ALLEGRO_ALIGN_LEFT, hidden ? "隱匿中" : "已暴露");
 }
 
 void
@@ -52,7 +52,7 @@ UI::draw_objective() const {
 	FontCenter *FC = FontCenter::get_instance();
 	std::string zone_name = Level::zone_names[DC->zone - 1];
 	FC->draw_outlined(FontSize::MEDIUM, al_map_rgb(255, 255, 255), 640, 24, ALLEGRO_ALIGN_CENTRE,
-		zone_name + ": " + DC->level->objective_text());
+		zone_name + "：" + DC->level->objective_text());
 	FC->draw_outlined(FontSize::MEDIUM, al_map_rgb(192, 203, 220), 640, 56, ALLEGRO_ALIGN_CENTRE, DC->level->room().name);
 }
 
@@ -62,14 +62,14 @@ UI::draw_weapon() const {
 	const Player &player = *DataCenter::get_instance()->player;
 	const Weapon &weapon = player.weapon();
 	ALLEGRO_COLOR white = al_map_rgb(255, 255, 255);
-	std::string ammo = "INF";
+	std::string ammo = "無限";
 	if(!weapon.is_infinite())
 		ammo = std::to_string(static_cast<int>(weapon.get_ammo())) + "/" + std::to_string(static_cast<int>(weapon.stats.max_ammo));
 	FC->draw_outlined(FontSize::MEDIUM, white, 1256, 612, ALLEGRO_ALIGN_RIGHT, weapon.stats.name);
 	FC->draw_outlined(FontSize::MEDIUM, white, 1256, 642, ALLEGRO_ALIGN_RIGHT, ammo);
 	FC->draw_outlined(FontSize::MEDIUM, al_map_rgb(44, 232, 245), 1256, 672, ALLEGRO_ALIGN_RIGHT,
-		"[F] grenade x" + std::to_string(player.grenades));
-	FC->draw_outlined(FontSize::MEDIUM, white, 24, 672, ALLEGRO_ALIGN_LEFT, "[Shift] dash");
+		"[F] 熄燈彈 ×" + std::to_string(player.grenades));
+	FC->draw_outlined(FontSize::MEDIUM, white, 24, 672, ALLEGRO_ALIGN_LEFT, "[Shift] 衝刺");
 	al_draw_filled_rectangle(183, 678, 291, 693, al_map_rgb(38, 43, 68));
 	al_draw_filled_rectangle(186, 681, 186 + PixelCanvas::snap(102 * player.dash_ready()), 690, al_map_rgb(0, 153, 219));
 }

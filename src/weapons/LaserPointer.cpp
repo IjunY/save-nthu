@@ -16,7 +16,7 @@ namespace LaserPointerSetting {
 
 // Fires every frame, so the cost and damage are scaled by the frame time.
 LaserPointer::LaserPointer() : Weapon{{
-	"Laser Pointer", 0, 100, LaserPointerSetting::energy_per_second * DataCenter::get_instance()->dt(),
+	"雷射筆", 0, 100, LaserPointerSetting::energy_per_second * DataCenter::get_instance()->dt(),
 	3 * Level::TILE, false}} {}
 
 void

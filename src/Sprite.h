@@ -20,8 +20,10 @@ public:
 	void face(double angle);
 	// The bottom of the sprite is aligned with the bottom of the hit box.
 	void draw(const Point &center, double hitbox_radius, ALLEGRO_COLOR tint) const;
-	// Draws one square cell of an image that holds a single row of cells.
-	static void draw_cell(const std::string &path, int cell, const Point &center, int scale);
+	// Size of the cells of object, tile and UI images.
+	static constexpr int CELL = 16;
+	// Draws one cell of an image laid out as a grid of CELL x CELL cells.
+	static void draw_cell(const std::string &path, int cell, const Point &center, int scale, int row = 0);
 private:
 	enum Row { DOWN, LEFT, RIGHT, UP, ROW_MAX };
 	std::string path;

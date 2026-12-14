@@ -45,7 +45,7 @@ namespace SegfaultSetting {
 }
 
 SegfaultBoss::SegfaultBoss(const Point &p) :
-	Boss{p, {"segfault", true, 800, SegfaultSetting::phase_one_speed, SegfaultSetting::radius}, "Segfault"},
+	Boss{p, {"segfault", true, 800, SegfaultSetting::phase_one_speed, SegfaultSetting::radius}, "Segfault 巨獸"},
 	home{p}, move_target{p}, relight_timer{SegfaultSetting::relight_period}, leak_count{SegfaultSetting::leak_first}
 {
 	using namespace SegfaultSetting;

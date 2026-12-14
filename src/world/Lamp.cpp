@@ -7,6 +7,7 @@
 #include <allegro5/allegro.h>
 
 namespace LampSetting {
+	// One row per zone, since every place has its own kind of lamp.
 	constexpr char lamp_img_path[] = "./assets/image/object/lamp.png";
 	constexpr char screen_img_path[] = "./assets/image/object/screen.png";
 	constexpr double flame_period = 0.2;
@@ -65,5 +66,6 @@ Lamp::draw() {
 	LampImage image = OFF;
 	if(restored) image = RESTORED;
 	else if(is_on()) image = static_cast<int>(time / LampSetting::flame_period) % 2 ? BURNING_2 : BURNING_1;
-	Sprite::draw_cell(flickering ? LampSetting::screen_img_path : LampSetting::lamp_img_path, image, center(), PixelCanvas::SCALE);
+	if(flickering) Sprite::draw_cell(LampSetting::screen_img_path, image, center(), PixelCanvas::SCALE);
+	else Sprite::draw_cell(LampSetting::lamp_img_path, image, center(), PixelCanvas::SCALE, DataCenter::get_instance()->zone - 1);
 }

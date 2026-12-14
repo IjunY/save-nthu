@@ -48,7 +48,7 @@ Breaker::draw_prompt() const {
 	Point p = center();
 	if(in_reach())
 		FontCenter::get_instance()->draw_outlined(FontSize::LARGE, al_map_rgb(255, 255, 255),
-			p.x, p.y - 84, ALLEGRO_ALIGN_CENTRE | ALLEGRO_ALIGN_INTEGER, "Hold E");
+			p.x, p.y - 84, ALLEGRO_ALIGN_CENTRE | ALLEGRO_ALIGN_INTEGER, "按住 E");
 	if(progress > 0) {
 		al_draw_filled_rectangle(p.x - 33, p.y - 42, p.x + 33, p.y - 27, al_map_rgb(24, 20, 37));
 		al_draw_filled_rectangle(p.x - 30, p.y - 39, p.x - 30 + PixelCanvas::snap(60 * progress), p.y - 30, al_map_rgb(99, 199, 77));

@@ -5,7 +5,7 @@
 #include "../world/Level.h"
 
 namespace PistolSetting {
-	constexpr Weapon::Stats stats = {"Stapler Pistol", 0.25, -1, 0, 1.5 * Level::TILE, true};
+	constexpr Weapon::Stats stats = {"釘書機手槍", 0.25, -1, 0, 1.5 * Level::TILE, true};
 	constexpr int dmg = 10;
 	constexpr double speed = 14 * Level::TILE;
 	constexpr double range = 14 * Level::TILE;

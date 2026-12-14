@@ -16,9 +16,11 @@
 #include <allegro5/allegro_ttf.h>
 
 namespace GameSetting {
-	constexpr char title[] = "Lights Out: Save NTHU";
+	constexpr char title[] = "清華保衛戰 Lights Out";
 	constexpr char icon_img_path[] = "./assets/image/game_icon.png";
 	constexpr char music_path[] = "./assets/sound/BackgroundMusic.ogg";
+	// The window starts as big as fits in this share of the screen.
+	constexpr double max_screen_share = 0.9;
 }
 
 Game::Game(bool test_mode) :
@@ -46,21 +48,19 @@ Game::Game(bool test_mode) :
 	GAME_ASSERT(timer = al_create_timer(1.0 / DC->FPS), "failed to create timer.");
 	GAME_ASSERT(event_queue = al_create_event_queue(), "failed to create event queue.");
 	al_set_new_window_title(GameSetting::title);
-	GAME_ASSERT(display = al_create_display(DC->window_width, DC->window_height), "failed to create display.");
+	// Loaded before the window opens, so a saved fullscreen setting opens fullscreen right away.
+	DC->load_save();
+	create_display();
 	game_init();
 }
 
 void
 Game::game_init() {
 	DataCenter *DC = DataCenter::get_instance();
-	al_set_display_icon(display, ImageCenter::get_instance()->get(GameSetting::icon_img_path));
-
-	al_register_event_source(event_queue, al_get_display_event_source(display));
 	al_register_event_source(event_queue, al_get_keyboard_event_source());
 	al_register_event_source(event_queue, al_get_mouse_event_source());
 	al_register_event_source(event_queue, al_get_timer_event_source(timer));
 
-	DC->load_save();
 	GAME_ASSERT(SoundCenter::get_instance()->init(), "failed to initialize sound.");
 	FontCenter::get_instance()->init();
 	int default_flags = al_get_new_bitmap_flags();
@@ -75,6 +75,43 @@ Game::game_init() {
 	scene = Scene::create(scene_type);
 	al_start_timer(timer);
 	debug_log("Game initialized.\n");
+}
+
+// Allegro 5.2.7 crashes on macOS when ALLEGRO_FULLSCREEN_WINDOW is switched off, so fullscreen is
+// toggled by closing the window and opening a new one. Allegro keeps every loaded image meanwhile
+// by moving it to memory, and al_convert_memory_bitmaps() moves it back.
+void
+Game::create_display() {
+	DataCenter *DC = DataCenter::get_instance();
+	if(display) {
+		al_unregister_event_source(event_queue, al_get_display_event_source(display));
+		al_destroy_display(display);
+		display = nullptr;
+	}
+	int w = DC->window_width, h = DC->window_height;
+	if(DC->fullscreen) al_set_new_display_flags(ALLEGRO_FULLSCREEN_WINDOW);
+	else {
+		// Allegro measures windows in physical pixels, so on high-DPI screens like Retina a 1280x720
+		// window is tiny. Enlarge it by the largest whole number that fits.
+		ALLEGRO_MONITOR_INFO monitor;
+		if(al_get_monitor_info(0, &monitor)) {
+			double fit = std::min((monitor.x2 - monitor.x1) * GameSetting::max_screen_share / w,
+				(monitor.y2 - monitor.y1) * GameSetting::max_screen_share / h);
+			int window_scale = std::max(1, static_cast<int>(fit));
+			w *= window_scale;
+			h *= window_scale;
+		}
+		al_set_new_display_flags(ALLEGRO_RESIZABLE);
+	}
+	if(!(display = al_create_display(w, h)) && DC->fullscreen) {
+		DC->fullscreen = false;
+		return create_display();
+	}
+	GAME_ASSERT(display, "failed to create display.");
+	al_convert_memory_bitmaps();
+	al_set_display_icon(display, ImageCenter::get_instance()->get(GameSetting::icon_img_path));
+	al_register_event_source(event_queue, al_get_display_event_source(display));
+	debug_log("<Game> display %d x %d\n", al_get_display_width(display), al_get_display_height(display));
 }
 
 Game::~Game() {
@@ -101,6 +138,10 @@ Game::execute() {
 				break;
 			} case ALLEGRO_EVENT_DISPLAY_CLOSE: {
 				run = false;
+				break;
+			} case ALLEGRO_EVENT_DISPLAY_RESIZE: {
+				// The player dragged the window's edge; update_display() fits the frame to the new size.
+				if(event.display.source == display) al_acknowledge_resize(display);
 				break;
 			} case ALLEGRO_EVENT_KEY_DOWN: {
 				DC->key_state[event.keyboard.keycode] = true;
@@ -155,8 +196,7 @@ void
 Game::update_display() {
 	DataCenter *DC = DataCenter::get_instance();
 	bool is_fullscreen = al_get_display_flags(display) & ALLEGRO_FULLSCREEN_WINDOW;
-	if(is_fullscreen != DC->fullscreen && !al_set_display_flag(display, ALLEGRO_FULLSCREEN_WINDOW, DC->fullscreen))
-		DC->fullscreen = is_fullscreen;
+	if(is_fullscreen != DC->fullscreen) create_display();
 	double w = al_get_display_width(display), h = al_get_display_height(display);
 	scale = std::min(w / DC->window_width, h / DC->window_height);
 	offset_x = (w - DC->window_width * scale) / 2;

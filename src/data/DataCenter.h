@@ -46,6 +46,7 @@ public: // state of the current battle
 	void start_battle(int zone);
 	int zone;
 	bool zone_won;
+	bool retry = false; // retrying a lost zone skips its intro
 	Point camera;
 	std::unique_ptr<Player> player;
 	std::unique_ptr<Level> level;

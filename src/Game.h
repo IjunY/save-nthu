@@ -16,6 +16,7 @@ public:
 	void game_draw();
 private:
 	void game_init();
+	void create_display();
 	void update_display();
 	SceneType scene_type;
 	std::unique_ptr<Scene> scene;

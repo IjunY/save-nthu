@@ -8,7 +8,7 @@
 namespace ChalkShotgunSetting {
 	constexpr int pellets = 5;
 	// Ammo counts pellets, so 30 ammo is 6 shots.
-	constexpr Weapon::Stats stats = {"Chalk Shotgun", 1, 30, pellets, 3 * Level::TILE, true};
+	constexpr Weapon::Stats stats = {"粉筆散彈槍", 1, 30, pellets, 3 * Level::TILE, true};
 	constexpr int dmg = 8;
 	constexpr double spread = 40 * PI / 180;
 	constexpr double speed = 12 * Level::TILE;

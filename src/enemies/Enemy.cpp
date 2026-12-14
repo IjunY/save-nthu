@@ -92,9 +92,17 @@ Enemy::aim_position() const {
 void
 Enemy::walk_to(const Point &target, double speed, bool flying) {
 	DataCenter *DC = DataCenter::get_instance();
-	double step = std::min(speed * Level::TILE * DC->dt(), Point::dist(center(), target));
-	Point d = Point{}.moved(Point::angle(center(), target), step);
+	Point next = DC->level->next_waypoint(center(), target, stats.radius, flying);
+	double step = std::min(speed * Level::TILE * DC->dt(), Point::dist(center(), next));
+	Point d = Point{}.moved(Point::angle(center(), next), step);
 	DC->level->move(*this, d.x, d.y, flying);
+}
+
+void
+Enemy::walk_straight(double angle, double speed) {
+	DataCenter *DC = DataCenter::get_instance();
+	Point d = Point{}.moved(angle, speed * Level::TILE * DC->dt());
+	DC->level->move(*this, d.x, d.y);
 }
 
 void

@@ -35,7 +35,7 @@ BikeCouple::move() {
 			if(state_timer <= 0) change_state(STATE::CHARGE, charge_time);
 			break;
 		} case STATE::CHARGE: {
-			walk_to(center().moved(charge_angle, Level::TILE), charge_speed);
+			walk_straight(charge_angle, charge_speed);
 			if(state_timer <= 0) change_state(STATE::REST, rest_time);
 			break;
 		} case STATE::REST: {

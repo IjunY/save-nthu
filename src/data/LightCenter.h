@@ -23,10 +23,13 @@ public:
 	bool is_lit(const Point &p) const;
 	void draw();
 private:
-	LightCenter() : light_map{nullptr} {}
+	LightCenter() : light_map{nullptr}, glow_map{nullptr} {}
 	std::vector<Light> world_lights() const;
-	void draw_light(const Light &light) const;
+	bool on_screen(const Light &light) const;
+	std::vector<double> cast_rays(const Light &light) const;
+	void draw_light(const Light &light, const std::vector<double> &length, ALLEGRO_COLOR tint) const;
 	ALLEGRO_BITMAP *light_map;
+	ALLEGRO_BITMAP *glow_map;
 };
 
 #endif

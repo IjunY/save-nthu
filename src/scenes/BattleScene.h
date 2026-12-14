@@ -3,6 +3,7 @@
 
 #include <vector>
 #include "Button.h"
+#include "Intro.h"
 #include "Scene.h"
 #include "Tutorial.h"
 #include "../UI.h"
@@ -17,6 +18,7 @@ public:
 	void draw() override;
 private:
 	enum class STATE {
+		INTRO,     // -> PLAYING
 		PLAYING,   // -> PAUSED, RESTORING, KO
 		PAUSED,    // -> PLAYING
 		RESTORING, // lamps turn warm white one by one, then the zone is won
@@ -24,11 +26,12 @@ private:
 	};
 	void start_restoring();
 	SceneType finish(bool won);
-	STATE state = STATE::PLAYING;
+	STATE state = STATE::INTRO;
 	double state_time = 0;
 	std::vector<Lamp*> restore_order;
 	size_t restored = 0;
 	UI ui;
+	Intro intro;
 	Tutorial tutorial;
 	Button resume, menu;
 };

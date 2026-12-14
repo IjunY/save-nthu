@@ -1,38 +1,48 @@
 objective hold
 hazard none
+ambient 66 60 62
+story 小吃部的燈全暗了，廚房裡卻還傳來炒菜的聲音。
+story 自助餐阿姨們依然在打菜，只是今晚的菜色是你。
+story 她們走過的地方會留下熱油，又滑又燙，千萬別踩。
+story 配電箱一修好，燈光就會把附近的怪物全引過來。
+story 撐住，等電力穩定下來！
+// Food Court: beige dining tiles, red kitchen tiles, white walls with shop shutters
+// . dining tiles  , kitchen tiles  C long white table  T steel counter  H fridge
+// a orange chair  b white chair  c stacked chairs  d recycling bins  e food tray  f wet floor sign  g gas cylinder  h boxes
 
-room Dining Area
+room 用餐區
+####################E###
+#...L.......L.......L..#
+#..a.a.a...b.b.b.......#
+#..CCCCC...CCCCC...e...#
+#.P.a.a.....b.b.b..5...D
+#.........oo.......f...D
+#..b.b.b..ooo.a.a.a....#
+#..CCCCC...CCCCC...d...#
+#..b.b.b....a.a.a..7...#
+#...L.......L.......L..#
 ########################
-#...L........L.....L...#
-#......................#
-#.P...CC...CC...CC.....#
-#.....CC...CC...CC..5..D
-#..........oo..........D
-#.....CC..oooo..CC.....#
-#.....CC...oo...CC..7..#
-#...L........L.....L...#
-########################
 
-room Kitchen
-####################
-#..L...L....L...L..#
-#CCCCCC......CCCCCC#
-#..................#
-D....oooooooo...5..D
-D....oooooooo......D
-#...............5..#
-#CCCCCC......CCCCCC#
-#..L...L.3..L...L..#
+room 廚房
+##########E#########
+#HH,TTTT,,,,TTTT,HH#
+#HH,,,,,,,,,,,,,,HH#
+#,,,,L,,,,,,,,L,,,g#
+D,,,,oooooooo,,,5,,D
+D,f,,oooooooo,,,,,,D
+#,,,,,,L,,,,,,L,5,,#
+#TTTTTT,,,,,,,TTTTT#
+#g,,,,,,,3,,,,,,,hh#
 ####################
 
-room Back Power Room
+room 後場配電室
 ##################
-#...L......L.....#
-#......C......5..#
-#......C.........#
-D.........oo....B#
-D.........oo.....#
-#......C.........#
-#......C...6..3..#
-#...L......L.....#
+#,,,L,,,,,,L,,,,H#
+#,,hh,,T,,,,,,5,H#
+#,,,,,,T,,,,,,,,,#
+D,,,,,,,,,oo,,,,B#
+D,,,,,,,,,oo,,,,,#
+#,,g,,,T,,,,,,,,,#
+#,,,,,,T,,,6,,3,h#
+#,,,L,,,,,,L,,,,,#
 ##################

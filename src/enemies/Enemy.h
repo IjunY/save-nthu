@@ -44,7 +44,9 @@ protected:
 	Point known_position() const;
 	// Like known_position(), but with random error while the player is hidden. Use it for ranged attacks.
 	Point aim_position() const;
+	// Finds a way around walls and covers.
 	void walk_to(const Point &target, double speed, bool flying = false);
+	void walk_straight(double angle, double speed);
 	void shoot(double angle, double speed, int dmg);
 	void shoot_ring(int count, double speed, int dmg, double offset = 0);
 	bool touches_player() const;

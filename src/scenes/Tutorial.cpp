@@ -12,20 +12,20 @@ namespace {
 	};
 
 	const Step steps[] = {
-		{"Move with WASD", [](DataCenter *DC) {
+		{"用 WASD 移動", [](DataCenter *DC) {
 			return Point::dist(DC->player->center(), DC->level->player_start) > 2 * Level::TILE;
 		}},
-		{"Aim with the mouse and fire with the left button", [](DataCenter *DC) {
+		{"用滑鼠瞄準，按左鍵射擊", [](DataCenter *DC) {
 			return DC->player->glow_timer > 0;
 		}},
-		{"Shoot out a purple ghost lamp to create a shadow", [](DataCenter *DC) {
+		{"射熄紫色的妖火燈，製造陰影", [](DataCenter *DC) {
 			auto &lamps = DC->level->lamps;
 			return std::any_of(lamps.begin(), lamps.end(), [](auto &lamp) { return lamp->needs_relight(); });
 		}},
-		{"Hide in the dark: enemies cannot lock on to you, but firing gives you away", [](DataCenter *DC) {
+		{"躲進黑暗：敵人無法鎖定你，但開火會暴露位置", [](DataCenter *DC) {
 			return DC->player->is_hidden();
 		}},
-		{"Clear each room to open the doors, then find the breaker and hold E to repair it", [](DataCenter *DC) {
+		{"清光房間裡的敵人才能開門，找到配電箱後按住 E 修復", [](DataCenter *DC) {
 			return DC->level->is_complete();
 		}},
 	};

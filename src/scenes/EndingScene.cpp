@@ -9,8 +9,8 @@ namespace EndingSetting {
 	constexpr double scroll_speed = 50;
 	constexpr int line_height = 60;
 	constexpr const char *credits[] = {
-		"Power restored to all of NTHU", "", "LIGHTS OUT", "Save NTHU", "", "Made by Group 9",
-		"Introduction to Programming II", "", "Thanks for playing!"
+		"清華全校恢復供電", "", "清華保衛戰", "LIGHTS OUT", "", "製作：第 9 組",
+		"計算機程式設計（二）", "", "感謝遊玩！"
 	};
 }
 

@@ -12,7 +12,7 @@ namespace LevelSelectSetting {
 	};
 }
 
-LevelSelectScene::LevelSelectScene() : back{120, 60, 160, 48, "Back"} {
+LevelSelectScene::LevelSelectScene() : back{120, 60, 160, 48, "返回"} {
 	for(int i = 0; i < Level::ZONE_COUNT; ++i) {
 		const double *p = LevelSelectSetting::zone_pos[i];
 		zones.emplace_back(p[0], p[1], 240, 56, Level::zone_names[i]);
@@ -46,7 +46,7 @@ LevelSelectScene::draw() {
 			al_draw_filled_circle(zone_pos[i][0], zone_pos[i][1], r, al_premul_rgba(254, 231, 97, 40));
 	canvas->end();
 	al_draw_text(FontCenter::get_instance()->cubic[FontSize::LARGE], al_map_rgb(255, 255, 255),
-		640, 40, ALLEGRO_ALIGN_CENTRE, "Campus Map");
+		640, 40, ALLEGRO_ALIGN_CENTRE, "校園地圖");
 	for(int i = 0; i < Level::ZONE_COUNT; ++i) {
 		double x = zone_pos[i][0], y = zone_pos[i][1];
 		zones[i].draw();

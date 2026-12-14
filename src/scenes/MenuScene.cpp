@@ -9,11 +9,11 @@
 #include <allegro5/allegro_primitives.h>
 
 MenuScene::MenuScene() :
-	start{640, 360, 320, 52, "Start"},
-	level_select{640, 424, 320, 52, "Level Select"},
-	tutorial{640, 488, 320, 52, "Tutorial"},
-	settings{640, 552, 320, 52, "Settings"},
-	quit{640, 616, 320, 52, "Quit"} {}
+	start{640, 360, 320, 52, "開始遊戲"},
+	level_select{640, 424, 320, 52, "關卡選擇"},
+	tutorial{640, 488, 320, 52, "教學"},
+	settings{640, 552, 320, 52, "設定"},
+	quit{640, 616, 320, 52, "離開遊戲"} {}
 
 SceneType
 MenuScene::update() {
@@ -51,7 +51,8 @@ MenuScene::draw() {
 		double flicker = std::sin(time * (3 + i * 0.7) + i);
 		al_draw_filled_circle(fires[i][0], fires[i][1], 60 + 9 * flicker, al_premul_rgba(181, 80, 136, 45));
 		al_draw_filled_circle(fires[i][0], fires[i][1], 36 + 6 * flicker, al_premul_rgba(181, 80, 136, 70));
-		Sprite::draw_cell("./assets/image/object/lamp.png", flicker > 0 ? 1 : 2, Point{fires[i][0], fires[i][1]}, PixelCanvas::SCALE);
+		// Row 4 holds the street lamps of Chenggong Lake.
+		Sprite::draw_cell("./assets/image/object/lamp.png", flicker > 0 ? 1 : 2, Point{fires[i][0], fires[i][1]}, PixelCanvas::SCALE, 4);
 	}
 	canvas->end();
 	al_draw_text(FC->cubic[FontSize::TITLE], al_map_rgb(255, 255, 255), 640, 45, ALLEGRO_ALIGN_CENTRE, "清華保衛戰");

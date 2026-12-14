@@ -39,10 +39,9 @@ Sprite::draw(const Point &center, double hitbox_radius, ALLEGRO_COLOR tint) cons
 }
 
 void
-Sprite::draw_cell(const std::string &path, int cell, const Point &center, int scale) {
+Sprite::draw_cell(const std::string &path, int cell, const Point &center, int scale, int row) {
 	ALLEGRO_BITMAP *image = ImageCenter::get_instance()->get(path);
-	int size = al_get_bitmap_height(image);
-	double w = size * scale;
+	double w = CELL * scale;
 	Point p = PixelCanvas::snap(Point{center.x - w / 2, center.y - w / 2});
-	al_draw_scaled_bitmap(image, cell * size, 0, size, size, p.x, p.y, w, w, 0);
+	al_draw_scaled_bitmap(image, cell * CELL, row * CELL, CELL, CELL, p.x, p.y, w, w, 0);
 }
